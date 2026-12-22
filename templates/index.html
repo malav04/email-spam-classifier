@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gmail Shield AI | Fake vs Real Email Detector</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0F172A;
+      color: #F8FAFC;
+      min-height: 100vh;
+      padding: 24px 18px 48px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    .hero {
+      background: linear-gradient(135deg, #1E1B4B 0%, #312E81 55%, #0F172A 100%);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: 18px;
+      padding: 26px 30px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .hero h1 { font-size: 1.95rem; font-weight: 800; letter-spacing: -0.02em; }
+    .hero p { color: #CBD5E1; margin-top: 6px; font-size: 0.96rem; }
+    .badge-desktop {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(99, 102, 241, 0.25); border: 1px solid #818CF8;
+      color: #E0E7FF; padding: 6px 14px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 600;
+    }
+    .badge-mobile { display: none; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: #1E293B;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .stat-label { color: #94A3B8; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    .stat-value { font-size: 1.38rem; font-weight: 800; margin-top: 5px; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    .panel {
+      background: #1E293B;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 16px;
+      padding: 22px;
+    }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; border-bottom: 1px solid rgba(148,163,184,0.2); padding-bottom: 10px; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent; color: #94A3B8; border: 1px solid transparent;
+      padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 0.88rem;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: rgba(99, 102, 241, 0.22);
+      border-color: #6366F1;
+      color: #FFFFFF;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .sample-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    textarea {
+      width: 100%; min-height: 175px; background: #0F172A; color: #F8FAFC;
+      border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 12px;
+      padding: 14px; font-family: inherit; font-size: 0.94rem; resize: vertical;
+      margin-bottom: 14px;
+    }
+    textarea:focus { outline: none; border-color: #6366F1; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: none; border-radius: 10px; padding: 11px 16px; font-weight: 600;
+      font-size: 0.92rem; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-primary { background: #6366F1; color: #FFF; width: 100%; }
+    .btn-primary:hover { background: #4F46E5; }
+    .btn-outline { background: #0F172A; color: #E2E8F0; border: 1px solid rgba(148,163,184,0.3); width: 100%; }
+    .btn-outline:hover { border-color: #818CF8; }
+
+    .upload-box {
+      border: 2px dashed rgba(99, 102, 241, 0.45);
+      background: #0F172A;
+      border-radius: 14px;
+      padding: 26px 18px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .upload-box input[type="file"] { color: #CBD5E1; max-width: 100%; margin-top: 10px; }
+
+    .result-placeholder {
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      border-radius: 14px; padding: 36px 20px; text-align: center; color: #94A3B8;
+    }
+    .result-spam {
+      background: linear-gradient(145deg, rgba(127, 29, 29, 0.55), rgba(15, 23, 42, 0.95));
+      border: 1.5px solid #EF4444; border-radius: 14px; padding: 20px;
+    }
+    .result-real {
+      background: linear-gradient(145deg, rgba(6, 78, 59, 0.55), rgba(15, 23, 42, 0.95));
+      border: 1.5px solid #10B981; border-radius: 14px; padding: 20px;
+    }
+    .pill {
+      display: inline-block; padding: 4px 11px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 700; margin-bottom: 10px;
+    }
+    .pill-spam { background: rgba(239, 68, 68, 0.22); color: #FCA5A5; border: 1px solid #EF4444; }
+    .pill-real { background: rgba(16, 185, 129, 0.22); color: #6EE7B7; border: 1px solid #10B981; }
+
+    .bar-wrap { background: #0F172A; border-radius: 999px; height: 12px; overflow: hidden; margin: 8px 0 14px; }
+    .bar-fill { height: 100%; transition: width 0.4s ease; }
+
+    .signal-tag {
+      display: inline-block; background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.45); color: #FDE68A;
+      padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; margin: 4px 6px 4px 0;
+    }
+
+    .history-panel { margin-top: 22px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(148,163,184,0.15); }
+    th { color: #94A3B8; font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+
+    @media (max-width: 768px) {
+      body { padding: 12px 10px 32px; }
+      .hero { padding: 18px 16px; border-radius: 14px; }
+      .hero h1 { font-size: 1.38rem; }
+      .hero p { font-size: 0.85rem; }
+      .badge-desktop { display: none; }
+      .badge-mobile {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: rgba(16, 185, 129, 0.22); border: 1px solid #34D399;
+        color: #A7F3D0; padding: 4px 11px; border-radius: 999px;
+        font-size: 0.74rem; font-weight: 600;
+      }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .stat-card { padding: 12px; }
+      .stat-value { font-size: 1.12rem; }
+      .workspace { grid-template-columns: 1fr; gap: 16px; }
+      .sample-row { grid-template-columns: 1fr; }
+      .btn { min-height: 46px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <div>
+        <h1>🛡️ Gmail Shield AI</h1>
+        <p>Fake Gmail vs Real Gmail Detector — Text paste karein ya PDF, DOCX, TXT, EML & CSV files upload karein.</p>
+      </div>
+      <div>
+        <span class="badge-desktop">💻 Laptop / Desktop Layout</span>
+        <span class="badge-mobile">📱 Mobile Layout</span>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Model Accuracy</div>
+        <div class="stat-value">{{ metrics.accuracy }}%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Dataset Size</div>
+        <div class="stat-value">{{ metrics.total_emails }} Emails</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Engine</div>
+        <div class="stat-value" style="font-size:1rem;">{{ metrics.best_model }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Session Scans</div>
+        <div class="stat-value" id="scanCount">0</div>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="panel">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('text', this)">✍️ Paste Email</button>
+          <button class="tab-btn" onclick="switchTab('file', this)">📄 Upload File</button>
+          <button class="tab-btn" onclick="switchTab('csv', this)">📊 Bulk CSV</button>
+        </div>
+
+        <div id="tab-text" class="tab-content active">
+          <div class="sample-row">
+            <button class="btn btn-outline" onclick="loadSample('spam')">🚨 Fake Gmail Sample</button>
+            <button class="btn btn-outline" onclick="loadSample('real')">✅ Real Gmail Sample</button>
+          </div>
+          <textarea id="emailInput" placeholder="Yahan apna email text paste karein..."></textarea>
+          <button class="btn btn-primary" onclick="scanText()">🔍 Scan Email Text</button>
+        </div>
+
+        <div id="tab-file" class="tab-content">
+          <div class="upload-box">
+            <div style="font-size:2rem; margin-bottom:6px;">📄</div>
+            <div style="font-weight:600;">PDF, DOCX, TXT ya EML file select karein</div>
+            <div style="color:#94A3B8; font-size:0.82rem; margin-top:4px;">Max size: 10 MB</div>
+            <input type="file" id="singleFileInput" accept=".pdf,.docx,.txt,.eml" />
+          </div>
+          <button class="btn btn-primary" onclick="scanFile()">🔍 Scan Uploaded File</button>
+        </div>
+
+        <div id="tab-csv" class="tab-content">
+          <div class="upload-box">
+            <div style="font-size:2rem; margin-bottom:6px;">📊</div>
+            <div style="font-weight:600;">Multiple emails wali CSV file upload karein</div>
+            <div style="color:#94A3B8; font-size:0.82rem; margin-top:4px;">Column name: message / email / text</div>
+            <input type="file" id="csvFileInput" accept=".csv" />
+          </div>
+          <button class="btn btn-primary" onclick="scanCSV()">🚀 Run Bulk CSV Scan</button>
+          <div id="csvOutput" style="margin-top:16px;"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-bottom:14px;">🔎 Analysis Result</h3>
+        <div id="resultArea">
+          <div class="result-placeholder">
+            <div style="font-size:2.4rem; margin-bottom:8px;">📧</div>
+            <div style="color:#F8FAFC; font-weight:700; margin-bottom:6px;">Ready to Scan</div>
+            <p style="font-size:0.88rem;">Left side me email paste karein ya PDF/DOCX/TXT/EML file upload karke Scan dabayein.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel history-panel" id="historyPanel" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>🕒 Recent Scan History</h3>
+        <button class="btn btn-outline" style="width:auto; padding:6px 12px; font-size:0.8rem;" onclick="clearHistory()">🗑️ Clear</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Source</th><th>Preview</th><th>Result</th><th>Confidence</th></tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const historyList = [];
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    function loadSample(type) {
+      const box = document.getElementById('emailInput');
+      if (type === 'spam') {
+        box.value = "URGENT ALERT: Your SBI bank account KYC is pending! Click http://sbi-kyc-help.top immediately and verify your OTP to avoid account block.";
+      } else {
+        box.value = "Hi team, please find attached the Machine Learning project slides for tomorrow's viva. Let us meet at 11 AM in Computer Lab 2.";
+      }
+    }
+
+    function renderResult(data) {
+      const isSpam = data.prediction === 1;
+      const signalsHtml = (data.signals && data.signals.length)
+        ? data.signals.map(s => `<span class="signal-tag">⚠️ ${s}</span>`).join('')
+        : `<div style="color:#94A3B8; font-size:0.85rem;">Koi suspicious link ya scam keyword detect nahi hua.</div>`;
+
+      document.getElementById('resultArea').innerHTML = `
+        <div class="${isSpam ? 'result-spam' : 'result-real'}">
+          <span class="pill ${isSpam ? 'pill-spam' : 'pill-real'}">
+            ${isSpam ? '🚨 HIGH RISK • FAKE / SPAM GMAIL' : '✅ VERIFIED SAFE • REAL GMAIL'}
+          </span>
+          <h2 style="font-size:1.4rem; margin-bottom:8px;">
+            ${isSpam ? 'Fake / Spam Email Detected' : 'Real / Legitimate Email'}
+          </h2>
+          <p style="font-size:0.9rem; color:#E2E8F0; margin-bottom:10px;">
+            Source: <strong>${data.source}</strong> • Confidence: <strong>${data.confidence}%</strong>
+          </p>
+          <p style="font-size:0.86rem; color:#CBD5E1;">
+            ${isSpam
+              ? 'Yeh email fake, phishing ya promotional spam lag raha hai. Iske links par click na karein.'
+              : 'Yeh ek normal aur safe Gmail message lag raha hai.'}
+          </p>
+        </div>
+        <div style="margin-top:14px;">
+          <div style="font-size:0.84rem; color:#CBD5E1;">
+            Fake/Spam Probability: <strong>${data.spam_prob}%</strong> | Real Probability: <strong>${data.real_prob}%</strong>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-fill" style="width:${data.spam_prob}%; background:${isSpam ? '#EF4444' : '#10B981'};"></div>
+          </div>
+          <div style="font-size:0.85rem; font-weight:600; margin-bottom:6px;">Security Signals:</div>
+          ${signalsHtml}
+        </div>
+      `;
+
+      historyList.unshift({
+        time: new Date().toLocaleTimeString(),
+        source: data.source,
+        preview: (data.preview || '') + '...',
+        result: data.label,
+        confidence: data.confidence + '%'
+      });
+      updateHistory();
+    }
+
+    function updateHistory() {
+      document.getElementById('scanCount').textContent = historyList.length;
+      const panel = document.getElementById('historyPanel');
+      if (!historyList.length) { panel.style.display = 'none'; return; }
+      panel.style.display = 'block';
+      document.getElementById('historyBody').innerHTML = historyList.map(h => `
+        <tr>
+          <td>${h.time}</td>
+          <td>${h.source}</td>
+          <td>${h.preview}</td>
+          <td><strong>${h.result}</strong></td>
+          <td>${h.confidence}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearHistory() {
+      historyList.length = 0;
+      updateHistory();
+    }
+
+    async function scanText() {
+      const text = document.getElementById('emailInput').value.trim();
+      if (!text) return alert("Kripya pehle koi email text paste karein.");
+      const res = await fetch('/api/scan-text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Error scanning email');
+      renderResult(data);
+    }
+
+    async function scanFile() {
+      const input = document.getElementById('singleFileInput');
+      if (!input.files.length) return alert("Pehle koi PDF, DOCX, TXT ya EML file select karein.");
+      const formData = new FormData();
+      formData.append('file', input.files[0]);
+      const res = await fetch('/api/scan-file', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Error scanning file');
+      renderResult(data);
+    }
+
+    async function scanCSV() {
+      const input = document.getElementById('csvFileInput');
+      if (!input.files.length) return alert("Pehle koi CSV file select karein.");
+      const formData = new FormData();
+      formData.append('file', input.files[0]);
+      const res = await fetch('/api/scan-csv', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Error scanning CSV');
+
+      const rowsHtml = data.results.slice(0, 50).map(r => `
+        <tr><td>${r.message}</td><td><strong>${r.prediction}</strong></td><td>${r.confidence}</td></tr>
+      `).join('');
+
+      document.getElementById('csvOutput').innerHTML = `
+        <div style="background:#0F172A; padding:12px; border-radius:10px; margin-bottom:10px; font-size:0.88rem;">
+          ✅ Scan Complete! Total: <strong>${data.total}</strong> |
+          🚨 Fake/Spam: <strong>${data.spam_count}</strong> |
+          ✅ Real: <strong>${data.real_count}</strong>
+        </div>
+        <div class="table-wrap" style="max-height:240px; overflow-y:auto;">
+          <table>
+            <thead><tr><th>Email</th><th>Prediction</th><th>Confidence</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>

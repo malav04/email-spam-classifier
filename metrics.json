@@ -1,0 +1,21 @@
+{
+  "best_model": "Multinomial Naive Bayes",
+  "accuracy": 100.0,
+  "total_emails": 531,
+  "spam_emails": 258,
+  "ham_emails": 273,
+  "comparison": {
+    "Multinomial Naive Bayes": {
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0,
+      "f1": 100.0
+    },
+    "Logistic Regression": {
+      "accuracy": 99.07,
+      "precision": 98.11,
+      "recall": 100.0,
+      "f1": 99.05
+    }
+  }
+}
